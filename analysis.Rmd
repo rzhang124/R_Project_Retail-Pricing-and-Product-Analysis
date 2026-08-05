@@ -1,0 +1,107 @@
+---
+title: "IKEA Retail Pricing and Product Analysis"
+author: "Richard Zhang"
+date: "2026"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: cosmo
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 8, fig.height = 5)
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(knitr)
+
+ikea <- read_csv("data/ikea.csv", show_col_types = FALSE, name_repair = "unique")
+```
+
+## Objective
+
+This exploratory analysis describes IKEA Saudi Arabia's 2020 furniture assortment, focusing on product prices, categories, and dimensions. Results describe the captured catalog and do not establish causal pricing effects.
+
+## Data overview
+
+```{r overview}
+data.frame(
+  Metric = c("Products", "Categories", "Missing prices"),
+  Value = c(nrow(ikea), n_distinct(ikea$category), sum(is.na(ikea$price)))
+) |> kable()
+```
+
+Each row is one catalog item. Prices are listed in Saudi riyals (SAR). Product dimensions are measured in centimeters and contain missing values.
+
+## Price distribution
+
+```{r price-summary}
+ikea |>
+  summarise(
+    Mean = round(mean(price, na.rm = TRUE), 2),
+    Median = round(median(price, na.rm = TRUE), 2),
+    Minimum = min(price, na.rm = TRUE),
+    Maximum = max(price, na.rm = TRUE)
+  ) |>
+  kable(caption = "Price summary (SAR)")
+```
+
+```{r price-distribution}
+ggplot(ikea, aes(price)) +
+  geom_histogram(bins = 45, fill = "#0058A3", color = "white") +
+  scale_x_continuous(labels = scales::label_number(big.mark = ",")) +
+  labs(title = "IKEA product prices are right-skewed", x = "Price (SAR)", y = "Number of products") +
+  theme_minimal(base_size = 12)
+```
+
+The long right tail indicates a relatively small number of expensive items. The median is therefore a useful description of a typical catalog price.
+
+## Price by category
+
+```{r category-summary}
+category_prices <- ikea |>
+  group_by(category) |>
+  summarise(products = n(), median_price = median(price, na.rm = TRUE),
+            mean_price = mean(price, na.rm = TRUE), .groups = "drop") |>
+  arrange(desc(mean_price))
+
+category_prices |>
+  mutate(across(c(median_price, mean_price), ~ round(.x, 1))) |>
+  kable(caption = "Catalog price by category (SAR)")
+```
+
+```{r category-plot}
+ggplot(category_prices, aes(reorder(category, mean_price), mean_price)) +
+  geom_col(fill = "#FFDA1A", color = "#0058A3") +
+  coord_flip() +
+  labs(title = "Average listed price varies across categories",
+       x = NULL, y = "Average price (SAR)") +
+  theme_minimal(base_size = 11)
+```
+
+## Product size and price
+
+```{r size-price}
+sized <- ikea |>
+  filter(if_all(c(width, height, depth, price), ~ !is.na(.x) & .x > 0)) |>
+  mutate(volume_cm3 = width * height * depth)
+
+ggplot(sized, aes(volume_cm3, price, color = category)) +
+  geom_point(alpha = 0.45, show.legend = FALSE) +
+  scale_x_log10(labels = scales::label_number(big.mark = ",")) +
+  scale_y_log10(labels = scales::label_number(big.mark = ",")) +
+  geom_smooth(method = "lm", se = FALSE, color = "#0058A3") +
+  labs(title = "Larger products tend to have higher listed prices",
+       subtitle = "Only products with complete positive dimensions; logarithmic axes",
+       x = "Approximate bounding-box volume (cm³)", y = "Price (SAR)") +
+  theme_minimal(base_size = 12)
+```
+
+The association is descriptive: material, design, category, and other unobserved product characteristics can influence both size and price.
+
+## Reproducibility
+
+```{r session-info}
+sessionInfo()
+```

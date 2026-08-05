@@ -1,0 +1,16 @@
+Package: ikeaRetailAnalysis
+Type: Project
+Title: IKEA Retail Pricing and Product Analysis
+Version: 0.1.0
+Authors@R: person("Richard", "Zhang", role = c("aut", "cre"))
+Description: A reproducible exploratory analysis of IKEA Saudi Arabia
+    furniture products, prices, categories, and dimensions.
+License: MPL-2.0
+Encoding: UTF-8
+Imports:
+    dplyr,
+    ggplot2,
+    knitr,
+    readr,
+    rmarkdown,
+    scales

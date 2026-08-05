@@ -1,0 +1,10 @@
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rproj.user
+analysis.html
+analysis_files/
+tmp/
+.DS_Store
+.~*
